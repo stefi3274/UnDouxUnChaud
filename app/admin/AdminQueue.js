@@ -35,6 +35,55 @@ export default function AdminQueue({ textes }) {
   const [chargement, setChargement] = useState(null);
   const [texteOuvertId, setTexteOuvertId] = useState(null);
 
+  // Correction du texte par l'admin (titre + contenu).
+  const [correctionId, setCorrectionId] = useState(null);
+  const [titreEdit, setTitreEdit] = useState('');
+  const [contenuEdit, setContenuEdit] = useState('');
+  const [enregistrementId, setEnregistrementId] = useState(null);
+  const [erreurCorrection, setErreurCorrection] = useState('');
+  const [modifs, setModifs] = useState({});
+  const liste = textes.map((t) => (modifs[t.id] ? { ...t, ...modifs[t.id] } : t));
+
+  function ouvrirCorrection(t) {
+    setErreurCorrection('');
+    setRefuseOpenId(null);
+    setTexteOuvertId(null);
+    setTitreEdit(t.titre);
+    setContenuEdit(t.contenu);
+    setCorrectionId(t.id);
+  }
+
+  function annulerCorrection() {
+    setCorrectionId(null);
+    setErreurCorrection('');
+  }
+
+  // Enregistre la correction ; si `puisAccepter`, publie ensuite le texte corrigé.
+  async function enregistrerCorrection(id, puisAccepter) {
+    setErreurCorrection('');
+    setEnregistrementId(id);
+    try {
+      const res = await fetch(`/api/admin/textes/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ titre: titreEdit, contenu: contenuEdit }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Erreur lors de la correction.');
+      setModifs((prev) => ({ ...prev, [id]: { titre: data.titre, contenu: data.contenu } }));
+      setCorrectionId(null);
+      if (puisAccepter) {
+        await accepter(id);
+      } else {
+        router.refresh();
+      }
+    } catch (err) {
+      setErreurCorrection(err.message);
+    } finally {
+      setEnregistrementId(null);
+    }
+  }
+
   async function accepter(id) {
     setChargement(id);
     await fetch('/api/admin/accept', {
@@ -74,7 +123,7 @@ export default function AdminQueue({ textes }) {
 
   return (
     <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {textes.map((t) => {
+      {liste.map((t) => {
         const couleur = COULEURS_CATEGORIE[t.categorie] || '#DDD2BC';
         const u = urgence(t.date_soumission);
         const avatar = urlAvatar(t.udc_users?.avatar_path);
@@ -141,6 +190,12 @@ export default function AdminQueue({ textes }) {
                   ✓ Accepter
                 </button>
                 <button
+                  onClick={() => (correctionId === t.id ? annulerCorrection() : ouvrirCorrection(t))}
+                  style={{ background: 'none', border: '1px solid #0E7C81', color: '#0A5F63', borderRadius: 100, padding: '9px 20px', fontWeight: 700, cursor: 'pointer', fontSize: '0.88rem' }}
+                >
+                  ✏️ Corriger
+                </button>
+                <button
                   onClick={() => {
                     const nouveau = refuseOpenId === t.id ? null : t.id;
                     setRefuseOpenId(nouveau);
@@ -153,7 +208,56 @@ export default function AdminQueue({ textes }) {
               </div>
             </div>
 
-            {texteOuvertId === t.id ? (
+            {correctionId === t.id ? (
+              <div style={{ marginTop: 16, background: '#F8F3E8', border: '1px solid #DDD2BC', borderRadius: 12, padding: '16px 18px' }}>
+                <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#6B6255' }}>Titre</label>
+                <input
+                  value={titreEdit}
+                  onChange={(e) => setTitreEdit(e.target.value)}
+                  maxLength={150}
+                  style={{ width: '100%', boxSizing: 'border-box', padding: 10, border: '1px solid #DDD2BC', borderRadius: 10, marginTop: 4, marginBottom: 12, fontSize: '1rem' }}
+                />
+                <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#6B6255' }}>Texte</label>
+                <textarea
+                  value={contenuEdit}
+                  onChange={(e) => setContenuEdit(e.target.value)}
+                  style={{
+                    width: '100%', boxSizing: 'border-box', minHeight: 320, padding: 12, border: '1px solid #DDD2BC',
+                    borderRadius: 10, marginTop: 4, fontFamily: 'Fraunces, serif', fontSize: '0.95rem', lineHeight: 1.7,
+                  }}
+                />
+                <p style={{ fontSize: '0.75rem', color: '#6B6255', marginTop: 6 }}>
+                  {contenuEdit.trim() ? contenuEdit.trim().split(/\s+/).length : 0} mots
+                </p>
+                {erreurCorrection && (
+                  <p style={{ background: '#FBE7E4', color: '#B23A2E', padding: '8px 12px', borderRadius: 10, fontSize: '0.85rem', marginTop: 8 }}>
+                    {erreurCorrection}
+                  </p>
+                )}
+                <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
+                  <button
+                    onClick={() => enregistrerCorrection(t.id, false)}
+                    disabled={enregistrementId === t.id}
+                    style={{ background: '#2B2620', color: '#EFE7D8', border: 'none', borderRadius: 100, padding: '9px 18px', fontWeight: 700, cursor: 'pointer', fontSize: '0.85rem' }}
+                  >
+                    {enregistrementId === t.id ? 'Enregistrement...' : '💾 Enregistrer la correction'}
+                  </button>
+                  <button
+                    onClick={() => enregistrerCorrection(t.id, true)}
+                    disabled={enregistrementId === t.id}
+                    style={{ background: '#0E7C81', color: '#fff', border: 'none', borderRadius: 100, padding: '9px 18px', fontWeight: 700, cursor: 'pointer', fontSize: '0.85rem' }}
+                  >
+                    ✓ Enregistrer et accepter
+                  </button>
+                  <button
+                    onClick={annulerCorrection}
+                    style={{ background: 'none', border: '1px solid #DDD2BC', borderRadius: 100, padding: '9px 18px', fontWeight: 600, cursor: 'pointer', fontSize: '0.85rem' }}
+                  >
+                    Annuler
+                  </button>
+                </div>
+              </div>
+            ) : texteOuvertId === t.id ? (
               <div style={{
                 marginTop: 16, background: '#F8F3E8', border: '1px solid #DDD2BC', borderRadius: 12,
                 padding: '16px 18px',

@@ -43,3 +43,68 @@ export async function DELETE(request, { params }) {
   rafraichirContenu();
   return NextResponse.json({ ok: true });
 }
+
+// Corrige le titre et le contenu d'un texte (en attente ou publié).
+// Admin uniquement. Ne change ni le statut, ni l'auteur, ni les dates.
+export async function PUT(request, { params }) {
+  const user = getSessionUser();
+  if (!user || user.role !== 'admin') {
+    return NextResponse.json({ error: 'Accès refusé.' }, { status: 403 });
+  }
+
+  let corps;
+  try {
+    corps = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Requête invalide.' }, { status: 400 });
+  }
+
+  const titre = String(corps?.titre ?? '').trim();
+  const contenu = String(corps?.contenu ?? '').replace(/\r\n/g, '\n').trim();
+
+  if (!titre || !contenu) {
+    return NextResponse.json({ error: 'Le titre et le texte ne peuvent pas être vides.' }, { status: 400 });
+  }
+  if (titre.length > 150) {
+    return NextResponse.json({ error: 'Le titre est trop long (150 caractères maximum).' }, { status: 400 });
+  }
+  if (contenu.length > 50000) {
+    return NextResponse.json({ error: 'Le texte est trop long (50 000 caractères maximum).' }, { status: 400 });
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from('udc_textes')
+    .update({ titre, contenu })
+    .eq('id', params.id)
+    .select('id, titre, contenu')
+    .maybeSingle();
+
+  if (error) {
+    return NextResponse.json({ error: 'Erreur lors de la correction.' }, { status: 500 });
+  }
+  if (!data) {
+    return NextResponse.json({ error: 'Texte introuvable.' }, { status: 404 });
+  }
+
+  rafraichirContenu();
+  return NextResponse.json({ ok: true, titre: data.titre, contenu: data.contenu });
+}
+
+// Renvoie le titre et le texte complet (chargés à la demande pour la correction).
+export async function GET(request, { params }) {
+  const user = getSessionUser();
+  if (!user || user.role !== 'admin') {
+    return NextResponse.json({ error: 'Accès refusé.' }, { status: 403 });
+  }
+
+  const { data } = await supabaseAdmin
+    .from('udc_textes')
+    .select('id, titre, contenu')
+    .eq('id', params.id)
+    .maybeSingle();
+
+  if (!data) {
+    return NextResponse.json({ error: 'Texte introuvable.' }, { status: 404 });
+  }
+  return NextResponse.json({ titre: data.titre, contenu: data.contenu });
+}
