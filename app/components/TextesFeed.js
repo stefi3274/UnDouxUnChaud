@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import AdCard from './AdCard';
 
@@ -30,8 +30,12 @@ function extrait(contenu) {
   return clean.length > 160 ? clean.slice(0, 160) + '…' : clean;
 }
 
-export default function TextesFeed({ textes, hasAccount, ads = [] }) {
-  const [filtre, setFiltre] = useState('tout');
+export default function TextesFeed({ textes, hasAccount, ads = [], filtreInitial = 'tout' }) {
+  const valide = CATEGORIES.some((c) => c.value === filtreInitial) ? filtreInitial : 'tout';
+  const [filtre, setFiltre] = useState(valide);
+
+  // Les tuiles "Choisis ta chaleur" de l'accueil pointent vers /?categorie=...
+  useEffect(() => { setFiltre(valide); }, [valide]);
 
   const visibles = filtre === 'tout' ? textes : textes.filter((t) => t.categorie === filtre);
 

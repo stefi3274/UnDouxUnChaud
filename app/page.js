@@ -8,6 +8,9 @@ import VignettesRow from '@/app/components/VignettesRow';
 import AutoRafraichir from '@/app/components/AutoRafraichir';
 import SplashScreen from '@/app/components/SplashScreen';
 import BoutonSurprendsMoi from '@/app/components/BoutonSurprendsMoi';
+import ThermometreCategories from '@/app/components/ThermometreCategories';
+import SaisonAccroche from '@/app/components/SaisonAccroche';
+import { saisonDuJour } from '@/lib/saison';
 
 // Server Component : cette fonction tourne côté serveur à chaque
 // chargement de page, avant l'envoi du HTML au navigateur.
@@ -94,11 +97,13 @@ async function getMieuxNotes() {
   return ajouterSignedUrls(ordonnes);
 }
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }) {
   const [textes, pubs, coupsDeCoeur, mieuxNotes] = await Promise.all([
     getTextesAcceptes(), getPubsActives(), getCoupsDeCoeur(), getMieuxNotes(),
   ]);
   const user = getSessionUser();
+  const saison = saisonDuJour();
+  const categorieChoisie = typeof searchParams?.categorie === 'string' ? searchParams.categorie : 'tout';
 
   return (
     <>
@@ -108,6 +113,7 @@ export default async function HomePage() {
 
       <section className="hero">
         <div className="hero-texte">
+          <div className="hero-eyebrow"><SaisonAccroche part="eyebrow" initiale={saison} /></div>
           <h1>Du tendre <em>au brûlant,</em><br />un texte à la fois.</h1>
           <p>
             Des récits écrits par sa communauté, classés du plus doux au plus
@@ -123,17 +129,23 @@ export default async function HomePage() {
             <a href="#fil" className="btn-outline">Découvrir les textes</a>
             <BoutonSurprendsMoi className="btn-outline" />
           </div>
+          <p className="hero-saison"><SaisonAccroche part="phrase" initiale={saison} /></p>
         </div>
         <div className="hero-logo">
+          <div className="hero-halo" aria-hidden="true" />
           <img src="/logo.jpg" alt="UnDouxUnChaud" />
         </div>
       </section>
 
-      <div id="fil" />
+      <ThermometreCategories />
       <VignettesRow titre="Coups de cœur" icone="🌟" textes={coupsDeCoeur} />
       <VignettesRow titre="Les mieux notés" icone="⭐" textes={mieuxNotes} />
       <AdBanner ads={pubs.banniere} />
-      <TextesFeed textes={textes} hasAccount={!!user} ads={pubs.fil} />
+      <div id="fil" className="section-entete">
+        <h2>Les derniers textes</h2>
+        <p>Publiés récemment par la communauté</p>
+      </div>
+      <TextesFeed textes={textes} hasAccount={!!user} ads={pubs.fil} filtreInitial={categorieChoisie} />
     </>
   );
 }

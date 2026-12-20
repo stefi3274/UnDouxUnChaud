@@ -12,7 +12,16 @@
   --piquant: #D4321F;
   --poemes: #9B5FC0;
   --chat-fiction: #C9A227;
+  /* Palette de saison (triplets RGB) : hiver par défaut, remplacée par html[data-saison] */
+  --sa: 184, 50, 75;
+  --sb: 224, 138, 29;
+  --sc: 243, 201, 168;
 }
+
+html[data-saison="hiver"]     { --sa: 184, 50, 75;  --sb: 224, 138, 29; --sc: 243, 201, 168; }
+html[data-saison="printemps"] { --sa: 226, 86, 132; --sb: 242, 160, 123; --sc: 143, 191, 138; }
+html[data-saison="ete"]       { --sa: 232, 116, 42; --sb: 242, 177, 52;  --sc: 232, 93, 106; }
+html[data-saison="automne"]   { --sa: 181, 83, 42;  --sb: 217, 150, 43;  --sc: 142, 43, 58; }
 
 * {
   box-sizing: border-box;
@@ -22,9 +31,14 @@ html {
   font-size: 18.5px;
 }
 
-html, body {
+html {
   max-width: 100%;
   overflow-x: hidden;
+}
+/* "clip" (et non "hidden") pour que l'en-tête collant (position: sticky) fonctionne. */
+body {
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 body {
@@ -53,8 +67,15 @@ button {
   font-size: 1.3rem;
   font-weight: 600;
 }
+.site-logo {
+  background: linear-gradient(90deg, #EE9C88 0%, #C4505A 52%, #7A1A1E 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  display: inline-block;
+  line-height: 1.15;
+}
 .site-logo span {
-  color: var(--turquoise);
   font-style: italic;
   font-weight: 500;
 }
@@ -120,7 +141,8 @@ button {
   text-decoration: none;
   display: inline-block;
 }
-.btn-primary:hover { background: var(--turquoise-deep); }
+.btn-primary { transition: background .2s ease, transform .15s ease, box-shadow .2s ease; }
+.btn-primary:hover { background: rgb(var(--sa)); transform: translateY(-1px); box-shadow: 0 8px 20px rgba(var(--sa), .3); }
 
 .btn-outline {
   background: none;
@@ -184,8 +206,8 @@ button {
   min-width: 520px;
   min-height: 360px;
   background: linear-gradient(100deg,
-    var(--doux) 0%, var(--chaud) 26%, var(--piment) 52%, var(--piquant) 76%, var(--poemes) 100%);
-  opacity: 0.20;
+    rgb(var(--sa)) 0%, rgb(var(--sb)) 50%, rgb(var(--sc)) 100%);
+  opacity: 0.22;
   filter: blur(70px);
   z-index: -1;
   border-radius: 50%;
@@ -208,7 +230,10 @@ button {
 .hero h1 em {
   font-style: italic;
   font-weight: 500;
-  color: var(--turquoise);
+  background: linear-gradient(95deg, #EE9C88 0%, #C4505A 45%, #8A1E26 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 .hero p {
   margin-top: 18px;
@@ -295,3 +320,483 @@ button {
   .hero, .filters, .feed, .feed-empty { padding-left: 5vw; padding-right: 5vw; }
 }
 
+
+/* =====================================================================
+   AMBIANCE DE SAISON (site + admin) : lueurs et particules
+   ===================================================================== */
+.saison-lueur {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.saison-lueur::before,
+.saison-lueur::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  animation: udc-respire 12s ease-in-out infinite;
+}
+.saison-lueur::before {
+  width: 60vw; height: 60vw; min-width: 420px; min-height: 420px;
+  top: -20vw; right: -14vw;
+  background: rgba(var(--sa), 0.20);
+}
+.saison-lueur::after {
+  width: 56vw; height: 56vw; min-width: 400px; min-height: 400px;
+  bottom: -24vw; left: -16vw;
+  background: rgba(var(--sb), 0.20);
+  animation-delay: -6s;
+}
+@keyframes udc-respire {
+  0%, 100% { transform: scale(1); opacity: 0.8; }
+  50% { transform: scale(1.14); opacity: 1; }
+}
+
+.saison-particules {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  overflow: hidden;
+}
+.saison-particules i {
+  position: absolute;
+  top: var(--top, -6vh);
+  left: var(--x);
+  width: var(--sz);
+  height: var(--sz);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation-duration: var(--d);
+  animation-delay: var(--dl);
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+  animation-name: udc-chute;
+}
+@media (max-width: 640px) {
+  .saison-particules i:nth-child(n+11) { display: none; }
+}
+
+@keyframes udc-chute {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
+  8%   { opacity: 0.9; }
+  50%  { transform: translate3d(calc(var(--dx) * -0.6), 55vh, 0) rotate(calc(var(--rot) * 0.5)); }
+  92%  { opacity: 0.8; }
+  100% { transform: translate3d(var(--dx), 112vh, 0) rotate(var(--rot)); opacity: 0; }
+}
+@keyframes udc-flotte {
+  0%   { transform: translate3d(0, 0, 0) scale(0.5); opacity: 0; }
+  25%  { opacity: 0.95; }
+  50%  { transform: translate3d(var(--dx), -7vh, 0) scale(1); opacity: 0.35; }
+  75%  { opacity: 0.95; }
+  100% { transform: translate3d(0, -14vh, 0) scale(0.5); opacity: 0; }
+}
+
+/* Hiver : flocons tombant doucement, halo rosé */
+html[data-saison="hiver"] .saison-particules i {
+  width: calc(var(--sz) * 0.75);
+  height: calc(var(--sz) * 0.75);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 7px 2px rgba(184, 50, 75, 0.28), 0 0 2px rgba(255, 255, 255, 0.95);
+}
+/* Printemps : pétales qui tournoient */
+html[data-saison="printemps"] .saison-particules i {
+  height: calc(var(--sz) * 0.7);
+  border-radius: 100% 0 100% 0;
+  background: linear-gradient(135deg, #F9C3D1, #E2568A);
+  box-shadow: 0 1px 4px rgba(226, 86, 138, 0.3);
+}
+/* Été : poussière dorée qui flotte et scintille */
+html[data-saison="ete"] .saison-particules i {
+  --top: var(--y);
+  width: calc(var(--sz) * 1.5);
+  height: calc(var(--sz) * 1.5);
+  border-radius: 50%;
+  background: radial-gradient(circle, #FFF1BF 0%, #F2B134 45%, rgba(242, 177, 52, 0) 72%);
+  animation-name: udc-flotte;
+  animation-timing-function: ease-in-out;
+}
+/* Automne : feuilles ocre, rouille et bordeaux */
+html[data-saison="automne"] .saison-particules i {
+  height: calc(var(--sz) * 0.8);
+  border-radius: 0 100% 0 100%;
+  background: #D9962B;
+  box-shadow: 0 1px 4px rgba(142, 43, 58, 0.3);
+}
+html[data-saison="automne"] .saison-particules i:nth-child(3n)   { background: #B5532A; }
+html[data-saison="automne"] .saison-particules i:nth-child(3n+1) { background: #8E2B3A; }
+
+/* =====================================================================
+   EN-TETE : bouton Accueil, navigation, filet de saison
+   ===================================================================== */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(239, 231, 216, 0.86);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+  backdrop-filter: saturate(1.4) blur(12px);
+  border-bottom: 1px solid rgba(221, 210, 188, 0.9);
+}
+.site-header::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgb(var(--sa)), rgb(var(--sb)), rgb(var(--sc)), transparent);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.site-header-in {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 6vw;
+  position: relative;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+.site-brand { text-decoration: none; color: inherit; display: block; min-width: 0; }
+.site-sub { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.saison-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  color: rgb(var(--sa));
+  background: rgba(var(--sa), 0.10);
+  border-radius: 100px;
+  padding: 2px 9px;
+  white-space: nowrap;
+}
+.saison-badge::before { content: '❄️'; }
+.saison-badge::after { content: 'Hiver'; text-transform: uppercase; }
+html[data-saison="printemps"] .saison-badge::before { content: '🌸'; }
+html[data-saison="printemps"] .saison-badge::after { content: 'Printemps'; }
+html[data-saison="ete"] .saison-badge::before { content: '☀️'; }
+html[data-saison="ete"] .saison-badge::after { content: 'Été'; }
+html[data-saison="automne"] .saison-badge::before { content: '🍂'; }
+html[data-saison="automne"] .saison-badge::after { content: 'Automne'; }
+
+.site-actions { display: flex; align-items: center; gap: 6px; }
+.nav-accueil {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 100px;
+  font-weight: 700;
+  font-size: 0.86rem;
+  text-decoration: none;
+  color: #fff;
+  background: linear-gradient(120deg, rgb(var(--sa)), rgb(var(--sb)));
+  box-shadow: 0 4px 14px rgba(var(--sa), 0.32);
+  transition: transform .15s ease, box-shadow .2s ease;
+  white-space: nowrap;
+}
+.nav-accueil:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(var(--sa), 0.38); }
+.nav-accueil svg { width: 17px; height: 17px; flex-shrink: 0; }
+.nav-extra { display: none; align-items: center; gap: 2px; margin-left: 6px; }
+.nav-lien {
+  position: relative;
+  padding: 9px 12px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: 100px;
+  transition: color .15s ease;
+}
+.nav-lien::after {
+  content: '';
+  position: absolute;
+  left: 14px; right: 14px; bottom: 4px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgb(var(--sa)), rgb(var(--sb)));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .25s ease;
+}
+.nav-lien:hover::after, .nav-lien[aria-current="page"]::after { transform: scaleX(1); }
+.nav-lien[aria-current="page"] { color: rgb(var(--sa)); }
+@media (min-width: 900px) { .nav-extra { display: flex; } }
+@media (max-width: 520px) {
+  .saison-badge::after { display: none; }
+  .saison-badge { padding: 2px 6px; }
+  .nav-accueil { padding: 10px; }
+  .nav-accueil .nav-accueil-txt { display: none; }
+  .nav-accueil svg { width: 20px; height: 20px; }
+}
+
+/* =====================================================================
+   ACCUEIL : entrée en scène, halo du logo, "Choisis ta chaleur"
+   ===================================================================== */
+#fil { scroll-margin-top: 86px; }
+@keyframes udc-monte {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(var(--sa));
+  margin-bottom: 16px;
+}
+.hero-eyebrow::before {
+  content: '';
+  width: 34px; height: 2px;
+  background: linear-gradient(90deg, rgb(var(--sa)), rgb(var(--sb)));
+  border-radius: 2px;
+}
+.hero .hero-saison {
+  font-family: 'Fraunces', serif;
+  font-style: italic;
+  font-size: 1rem;
+  color: var(--ink-soft);
+  margin-top: 22px;
+}
+.hero-texte > * { animation: udc-monte .8s cubic-bezier(.2,.7,.2,1) both; }
+.hero-texte > :nth-child(1) { animation-delay: .05s; }
+.hero-texte > :nth-child(2) { animation-delay: .18s; }
+.hero-texte > :nth-child(3) { animation-delay: .30s; }
+.hero-texte > :nth-child(4) { animation-delay: .42s; }
+.hero-texte > :nth-child(5) { animation-delay: .54s; }
+.hero-logo { position: relative; animation: udc-monte 1s cubic-bezier(.2,.7,.2,1) .2s both; }
+.hero-logo img { position: relative; }
+.hero-halo {
+  position: absolute;
+  inset: -14%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--sa), 0.42) 0%, rgba(var(--sb), 0.18) 52%, transparent 72%);
+  filter: blur(26px);
+  animation: udc-respire 7s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.thermo { max-width: 1280px; margin: 0 auto; padding: 2vw 6vw 2.4vw; }
+.thermo-titre { font-family: 'Fraunces', serif; font-size: 1.25rem; font-weight: 600; margin: 0; }
+.thermo-sous { color: var(--ink-soft); font-size: 0.85rem; margin: 4px 0 16px; }
+.thermo-grille { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+@media (max-width: 1000px) {
+  .thermo-grille { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 10px; margin-right: -6vw; padding-right: 6vw; }
+  .thermo-tuile { flex: 0 0 172px; scroll-snap-align: start; }
+}
+.thermo-tuile {
+  position: relative;
+  display: block;
+  text-decoration: none;
+  color: var(--ink);
+  background: var(--beige-card);
+  border: 1px solid var(--beige-line);
+  border-radius: 16px;
+  padding: 18px 15px 15px;
+  overflow: hidden;
+  transition: transform .2s ease, box-shadow .2s ease;
+  animation: udc-monte .7s cubic-bezier(.2,.7,.2,1) both;
+  animation-delay: calc(var(--i) * 70ms + .3s);
+}
+.thermo-tuile::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--c); }
+.thermo-tuile::after {
+  content: '';
+  position: absolute;
+  right: -32px; bottom: -32px;
+  width: 96px; height: 96px;
+  border-radius: 50%;
+  background: var(--c);
+  opacity: 0.14;
+  filter: blur(16px);
+  transition: opacity .25s ease, transform .35s ease;
+}
+.thermo-tuile:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(43, 38, 32, 0.10); }
+.thermo-tuile:hover::after { opacity: 0.34; transform: scale(1.35); }
+.thermo-nom { font-family: 'Fraunces', serif; font-weight: 600; font-size: 1.02rem; }
+.thermo-tag { font-size: 0.78rem; color: var(--ink-soft); margin-top: 5px; line-height: 1.4; }
+.thermo-niveau { display: flex; gap: 3px; margin-top: 12px; height: 5px; }
+.thermo-niveau i { width: 16px; height: 5px; border-radius: 3px; background: var(--beige-line); }
+.thermo-niveau i.on { background: var(--c); }
+
+.section-entete {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 2vw 6vw 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.section-entete h2 { font-size: 1.25rem; font-weight: 600; margin: 0; }
+.section-entete p { color: var(--ink-soft); font-size: 0.85rem; margin: 0; }
+
+/* =====================================================================
+   SPLASH D'OUVERTURE : le logo s'écrit à la plume, une goutte tombe
+   ===================================================================== */
+.udc-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(120% 90% at 50% 115%, #8A1E26 0%, #3A1216 42%, #150B0B 100%);
+  overflow: hidden;
+  cursor: pointer;
+  transition: opacity .45s ease;
+}
+.udc-splash.disparait { opacity: 0; pointer-events: none; }
+.udc-splash-lueur {
+  position: absolute;
+  width: 90vmin; height: 90vmin;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(240, 120, 80, 0.55) 0%, rgba(184, 50, 75, 0.28) 45%, transparent 70%);
+  filter: blur(30px);
+  opacity: 0;
+  animation: udc-lueur-entree 1.4s ease-out .1s forwards, udc-respire 5s ease-in-out 1.5s infinite;
+}
+@keyframes udc-lueur-entree { to { opacity: 1; } }
+.udc-splash-braises { position: absolute; inset: 0; pointer-events: none; }
+.udc-splash-braises i {
+  position: absolute;
+  bottom: -12px;
+  left: var(--x);
+  width: var(--sz);
+  height: var(--sz);
+  border-radius: 50%;
+  background: radial-gradient(circle, #FFE2A8 0%, #F08A4B 50%, rgba(240, 138, 75, 0) 75%);
+  opacity: 0;
+  animation: udc-braise var(--d) ease-out var(--dl) infinite;
+}
+@keyframes udc-braise {
+  0%   { transform: translate3d(0, 0, 0) scale(1); opacity: 0; }
+  15%  { opacity: 1; }
+  100% { transform: translate3d(var(--dx), -72vh, 0) scale(0.3); opacity: 0; }
+}
+.udc-splash-centre { position: relative; text-align: center; padding: 0 6vw; }
+.udc-splash-mot { position: relative; display: inline-block; padding: 0 0 26px; }
+.udc-splash-ecrit {
+  display: inline-block;
+  font-family: 'Fraunces', serif;
+  font-size: clamp(2.3rem, 10vw, 4.8rem);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  background: linear-gradient(90deg, #FBD9C8 0%, #F2A18D 38%, #EA6A52 72%, #E0452F 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  clip-path: inset(-12% 100% -12% 0);
+  animation: udc-ecrit 1.5s cubic-bezier(.65, 0, .35, 1) .4s forwards;
+}
+/* La lueur est posée sur le conteneur (et non sur le texte clippé) : pas de cadre visible. */
+.udc-splash-mot { filter: drop-shadow(0 0 18px rgba(240, 120, 80, 0.35)); }
+.udc-splash-ecrit em { font-style: italic; font-weight: 400; }
+.udc-splash-ecrit b { font-weight: 600; }
+@keyframes udc-ecrit { to { clip-path: inset(-12% 0 -12% 0); } }
+.udc-splash-etincelle {
+  position: absolute;
+  left: 0; top: 36%;
+  width: 14px; height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #FFD08A 40%, rgba(255, 160, 90, 0) 75%);
+  box-shadow: 0 0 18px 6px rgba(255, 170, 100, 0.55);
+  opacity: 0;
+  animation: udc-etincelle 1.5s cubic-bezier(.65, 0, .35, 1) .4s forwards;
+}
+@keyframes udc-etincelle {
+  0%   { left: 0; opacity: 0; }
+  8%   { opacity: 1; }
+  92%  { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+.udc-splash-trait {
+  position: absolute;
+  left: 0; right: 0; bottom: 4px;
+  width: 100%; height: 34px;
+  overflow: visible;
+}
+.udc-splash-trait path {
+  fill: none;
+  stroke: url(#udcTrait);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: udc-trace 1.1s ease-in-out 1.15s forwards;
+}
+@keyframes udc-trace { to { stroke-dashoffset: 0; } }
+.udc-splash-goutte {
+  position: absolute;
+  right: 1%; bottom: 8px;
+  width: 9px; height: 13px;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: radial-gradient(circle at 35% 30%, #FFB48A, #E0452F 70%);
+  opacity: 0;
+  animation: udc-goutte .7s cubic-bezier(.5, 0, 1, .6) 2.15s forwards;
+}
+@keyframes udc-goutte {
+  0%   { transform: translateY(-6px) scaleY(.6); opacity: 0; }
+  15%  { opacity: 1; }
+  80%  { transform: translateY(44px) scaleY(1.25); opacity: 1; }
+  100% { transform: translateY(50px) scaleY(.4); opacity: 0; }
+}
+.udc-splash-onde {
+  position: absolute;
+  right: calc(1% - 14px); bottom: -42px;
+  width: 36px; height: 12px;
+  border: 1.5px solid rgba(255, 170, 120, 0.85);
+  border-radius: 50%;
+  opacity: 0;
+  animation: udc-onde 1s ease-out 2.8s forwards;
+}
+@keyframes udc-onde {
+  0%   { transform: scale(.2); opacity: .9; }
+  100% { transform: scale(3.2); opacity: 0; }
+}
+.udc-splash-accroche {
+  margin: 8px 0 0;
+  font-size: clamp(0.7rem, 2.6vw, 0.9rem);
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: #F2C2AC;
+  opacity: 0;
+  animation: udc-accroche 1s ease-out 2s forwards;
+}
+@keyframes udc-accroche {
+  from { opacity: 0; transform: translateY(8px); letter-spacing: 0.18em; }
+  to   { opacity: .9; transform: translateY(0); letter-spacing: 0.34em; }
+}
+.udc-splash-aube {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 55%, #FFF3E2 0%, #F8F3E8 60%);
+  opacity: 0;
+  transition: opacity .5s ease;
+  pointer-events: none;
+}
+.udc-splash.sortie .udc-splash-aube { opacity: 1; }
+.udc-splash.sortie .udc-splash-centre { opacity: 0; transform: scale(1.06); transition: opacity .35s ease, transform .5s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .saison-particules { display: none; }
+  .saison-lueur::before, .saison-lueur::after, .hero-halo { animation: none; }
+  .hero-texte > *, .hero-logo, .thermo-tuile { animation: none; }
+  .udc-splash-braises, .udc-splash-etincelle, .udc-splash-goutte, .udc-splash-onde { display: none; }
+  .udc-splash-ecrit { animation-duration: .01s; animation-delay: 0s; }
+  .udc-splash-trait path { animation-duration: .01s; animation-delay: 0s; }
+  .udc-splash-accroche { animation-duration: .01s; animation-delay: 0s; }
+}

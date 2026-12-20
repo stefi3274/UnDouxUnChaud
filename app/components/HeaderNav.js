@@ -61,26 +61,39 @@ export default function HeaderNav({ user }) {
   const lienStyle = { color: '#2B2620', textDecoration: 'none', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8, padding: '10px 4px' };
   const lienAdminStyle = { ...lienStyle, color: '#0A5F63', fontWeight: 700 };
 
+  const lienNav = (href, libelle) => (
+    <Link
+      key={href}
+      href={href}
+      className="nav-lien"
+      aria-current={pathname === href || pathname.startsWith(href + '/') ? 'page' : undefined}
+    >
+      {libelle}
+    </Link>
+  );
+
   return (
-    <header style={{ borderBottom: '1px solid #DDD2BC' }}>
-    <div style={{
-      display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-      gap: 16, padding: '18px 6vw', position: 'relative',
-      maxWidth: 1280, margin: '0 auto',
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-        {!estAccueil && (
-          <Link href="/" aria-label="Retour à l'accueil" style={{
-            fontSize: '1.2rem', textDecoration: 'none', color: '#2B2620',
-            border: '1px solid #DDD2BC', borderRadius: '50%', width: 40, height: 40,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-          }}>⬅️</Link>
-        )}
-        <div>
-          <div className="site-logo">Un<span>Doux</span>UnChaud</div>
-          <div className="site-sub">Magazine Érotique</div>
-        </div>
-      </div>
+    <header className="site-header">
+    <div className="site-header-in">
+      <Link href="/" className="site-brand" aria-label="UnDouxUnChaud, retour à l'accueil">
+        <div className="site-logo">Un<span>Doux</span>UnChaud</div>
+        <div className="site-sub">Magazine Érotique <span className="saison-badge" aria-hidden="true" /></div>
+      </Link>
+
+      <div className="site-actions">
+      <Link href="/" className="nav-accueil" aria-label="Accueil" aria-current={estAccueil ? 'page' : undefined}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 11.5 12 4l9 7.5" />
+          <path d="M5.5 10v9.5a.5.5 0 0 0 .5.5h4v-5.5h4V20h4a.5.5 0 0 0 .5-.5V10" />
+        </svg>
+        <span className="nav-accueil-txt">Accueil</span>
+      </Link>
+      <nav className="nav-extra" aria-label="Navigation principale">
+        {lienNav('/galerie', 'Galerie')}
+        {lienNav('/audio', 'Audio')}
+        {lienNav('/classement', 'Classement')}
+        {lienNav('/concours', 'Concours')}
+      </nav>
 
       <div ref={menuRef} style={{ position: 'relative' }}>
         <button
@@ -219,6 +232,7 @@ export default function HeaderNav({ user }) {
             )}
           </nav>
         )}
+      </div>
       </div>
     </div>
     </header>
