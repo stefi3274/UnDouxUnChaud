@@ -800,3 +800,13 @@ html[data-saison="automne"] .saison-badge::after { content: 'Automne'; }
   .udc-splash-trait path { animation-duration: .01s; animation-delay: 0s; }
   .udc-splash-accroche { animation-duration: .01s; animation-delay: 0s; }
 }
+
+/* Menu burger : defilable quand il depasse l'ecran (en-tete collant) */
+.menu-deroulant {
+  max-height: calc(100vh - 100px);
+  max-height: calc(100dvh - 100px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}

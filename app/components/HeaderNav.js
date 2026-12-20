@@ -122,7 +122,7 @@ export default function HeaderNav({ user }) {
         </button>
 
         {ouvert && (
-          <nav style={{
+          <nav className="menu-deroulant" style={{
             position: 'absolute', right: 0, top: '120%', background: '#fff',
             border: '1px solid #DDD2BC', borderRadius: 14, boxShadow: '0 10px 30px rgba(43,38,32,0.14)',
             padding: '10px 16px', minWidth: 220, display: 'flex', flexDirection: 'column',
